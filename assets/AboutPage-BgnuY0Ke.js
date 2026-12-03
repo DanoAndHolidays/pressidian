@@ -1,4 +1,4 @@
-import{F as B}from"./FoxMark-B7MBAbVI.js";import{c as y,d as z,i as r,q as a,_ as O,C as T,e as C,P as v,Q as E,y as n,I as u,h as e,g as N,x as i,F as d,j as c,t as o,l,a3 as k,z as w,a4 as j,a5 as D,a6 as I,a7 as M,L as $}from"./index-BiMtbd8W.js";import{_ as G}from"./Velaris.vue_vue_type_script_setup_true_lang-Btnmlzki.js";import{S as U}from"./sparkles-BhOz1WoD.js";import{A as F}from"./arrow-up-right-5gbTcaLV.js";/**
+import{F as B}from"./FoxMark-B-9EIyP5.js";import{c as y,d as z,i as r,q as a,_ as O,C as T,e as C,P as v,Q as E,y as n,I as u,h as e,g as N,x as i,F as d,j as c,t as o,l,a3 as k,z as w,a4 as j,a5 as D,a6 as I,a7 as M,L as $}from"./index-BgDtZMf3.js";import{_ as G}from"./Velaris.vue_vue_type_script_setup_true_lang-BMPSXUjf.js";import{S as U}from"./sparkles-CCKS9dkE.js";import{A as F}from"./arrow-up-right-B7LJtk4G.js";/**
  * @license lucide-vue-next v1.0.0 - ISC
  *
  * This source code is licensed under the ISC license.
