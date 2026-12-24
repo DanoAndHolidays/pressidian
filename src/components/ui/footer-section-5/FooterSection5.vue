@@ -133,7 +133,7 @@ const year = computed(() => props.year ?? new Date().getFullYear())
    * this size would out-shout everything above it, and the footer's job is to
    * carry links, not to be the page's headline.
    */
-  --footer-word: color-mix(in oklab, var(--ink) 20%, transparent);
+  --footer-word: color-mix(in oklab, var(--ink) 14%, transparent);
 }
 
 /* --------------------------------------------------------------------------
@@ -144,7 +144,7 @@ const year = computed(() => props.year ?? new Date().getFullYear())
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding-top: clamp(2.5rem, 6vw, 5.5rem);
+  padding-top: clamp(1.5rem, 3vw, 3rem);
 }
 
 .footer-section-5__word {
@@ -169,13 +169,14 @@ const year = computed(() => props.year ?? new Date().getFullYear())
    * One `clamp()` cannot hold both, so the middle term is set for ~88% width and
    * the rem ceiling caps it on very wide screens.
    */
-  font-size: clamp(3.5rem, 16.5vw, 18rem);
+  font-size: clamp(3rem, 16.5vw, 14rem);
   line-height: 0.76;
   letter-spacing: -0.025em;
   text-transform: uppercase;
   white-space: nowrap;
   user-select: none;
   color: var(--footer-word);
+  mask-image: linear-gradient(transparent, #000 92%);
 }
 
 /* --------------------------------------------------------------------------
@@ -193,7 +194,7 @@ const year = computed(() => props.year ?? new Date().getFullYear())
 .footer-section-5__inner {
   display: grid;
   gap: clamp(2.5rem, 5vw, 3.5rem);
-  padding-block: clamp(2.75rem, 5vw, 4.25rem);
+  padding-block: clamp(2.25rem, 4vw, 3rem);
 }
 
 @media (min-width: 1024px) {
@@ -211,7 +212,7 @@ const year = computed(() => props.year ?? new Date().getFullYear())
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 2.5rem;
+  gap: 1.5rem;
 }
 
 .footer-section-5__brand-top {
@@ -259,7 +260,7 @@ const year = computed(() => props.year ?? new Date().getFullYear())
   width: 2.25rem;
   height: 2.25rem;
   border: 1px solid var(--footer-line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--footer-link);
   cursor: pointer;
@@ -288,7 +289,7 @@ const year = computed(() => props.year ?? new Date().getFullYear())
 .footer-section-5__columns {
   display: flex;
   flex-wrap: wrap;
-  gap: clamp(2.25rem, 5vw, 4rem);
+  gap: clamp(1.5rem, 3.2vw, 4rem);
 }
 
 @media (min-width: 1024px) {
@@ -301,7 +302,7 @@ const year = computed(() => props.year ?? new Date().getFullYear())
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  min-width: 8.5rem;
+  min-width: 7rem;
 }
 
 .footer-section-5__column-title {

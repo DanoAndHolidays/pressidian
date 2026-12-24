@@ -189,11 +189,11 @@ export const STATUS_META: Record<
 
 /** Primary navigation. `key` doubles as the active-route match. */
 export const NAV_ITEMS = [
-  { key: 'home', label: '花园入口', to: '/', hint: '回到入口' },
-  { key: 'notes', label: '知识笔记', to: '/notes', hint: '在笔记库里检索' },
-  { key: 'projects', label: '项目路径', to: '/projects', hint: '做过的东西' },
-  { key: 'about', label: '关于 Dano', to: '/about', hint: '经历与技能' },
-  { key: 'lab', label: '狐狸实验室', to: '/lab', hint: '还没命名的小实验' },
+  { key: 'home', label: '花园入口', shortLabel: '首页', to: '/', hint: '回到入口' },
+  { key: 'notes', label: '知识笔记', shortLabel: '笔记', to: '/notes', hint: '在笔记库里检索' },
+  { key: 'projects', label: '项目路径', shortLabel: '项目', to: '/projects', hint: '做过的东西' },
+  { key: 'lab', label: '狐狸实验室', shortLabel: '实验室', to: '/lab', hint: '还没命名的小实验' },
+  { key: 'about', label: '关于 Dano', shortLabel: '关于', to: '/about', hint: '经历与技能' },
 ] as const
 
 /** Preview photography belongs to the navigation, not the reusable UI component. */

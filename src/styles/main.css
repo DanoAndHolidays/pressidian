@@ -74,6 +74,7 @@
 }
 
 :root {
+  --header-height: 4rem;
   --canvas: #f4f1ea;
   --paper: #faf8f3;
   --paper-2: #eeeadf;
@@ -212,8 +213,8 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-serif);
-    font-weight: 500;
+    font-family: var(--font-sans);
+    font-weight: 600;
     letter-spacing: -0.03em;
     text-wrap: balance;
   }
@@ -224,6 +225,14 @@
 
   a {
     color: inherit;
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+
+  .lucide {
+    stroke-width: 1.65;
   }
 
   img {
@@ -263,7 +272,7 @@
 }
 
 @utility shell-wide {
-  width: min(100% - 3rem, 78rem);
+  width: min(100% - clamp(2.5rem, 8vw, 8rem), 75rem);
   margin-inline: auto;
 }
 
@@ -458,10 +467,10 @@
 /* Scroll-reveal: opt-in per element, driven by an IntersectionObserver. */
 .reveal {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(10px);
   transition:
-    opacity 0.75s var(--ease-out-quint),
-    transform 0.75s var(--ease-out-quint);
+    opacity 0.46s var(--ease-out-quint),
+    transform 0.46s var(--ease-out-quint);
   transition-delay: var(--reveal-delay, 0ms);
   will-change: opacity, transform;
 }
@@ -490,23 +499,23 @@
 
 .page-enter-active {
   transition:
-    opacity 0.42s ease,
-    transform 0.5s var(--ease-out-quint);
+    opacity 0.24s ease,
+    transform 0.28s var(--ease-out-quint);
 }
 .page-leave-active {
   transition:
-    opacity 0.22s ease,
-    transform 0.3s ease;
+    opacity 0.14s ease,
+    transform 0.14s ease;
   position: absolute;
   inset-inline: 0;
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(6px);
 }
 .page-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(-3px);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -40,6 +40,7 @@ export function useActiveHeading(headings: Ref<Array<{ id: string }>>): Ref<stri
 
   const connect = () => {
     observer?.disconnect()
+    active.value = ''
     visible = new Map()
     if (!headings.value.length) return
 
@@ -72,10 +73,10 @@ export function useActiveHeading(headings: Ref<Array<{ id: string }>>): Ref<stri
     }
   }
 
-  onMounted(() => {
-    requestAnimationFrame(connect)
-  })
-
+  // Cached bodies are present on mount. A fetched body needs its own pass
+  // after Vue has installed the new heading elements through v-html.
+  onMounted(connect)
+  watch(headings, connect, { flush: 'post' })
   onBeforeUnmount(() => observer?.disconnect())
 
   return active

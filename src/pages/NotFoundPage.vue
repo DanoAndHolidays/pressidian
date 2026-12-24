@@ -8,7 +8,7 @@ import { NAV_ITEMS } from '@/data/site'
     <FoxMark :size="76" variant="portrait" />
 
     <p class="eyebrow mt-8">Error 404</p>
-    <h1 class="mt-4 font-serif text-[clamp(2.2rem,6vw,4rem)] leading-[1.05] tracking-[-0.05em]">
+    <h1 class="mt-4 text-[clamp(1.85rem,5vw,3.3rem)] leading-[1.2] tracking-[-0.04em]">
       狐狸在这条路径上<br />没闻到任何气味。
     </h1>
     <p class="mt-5 max-w-md text-[0.9rem] leading-relaxed text-muted">
@@ -20,7 +20,7 @@ import { NAV_ITEMS } from '@/data/site'
         v-for="item in NAV_ITEMS"
         :key="item.key"
         :to="item.to"
-        class="rounded-full border border-line bg-paper px-4 py-2.5 text-[0.8rem] transition-all duration-500 hover:-translate-y-0.5 hover:border-ember/50 hover:text-ember"
+        class="rounded-[7px] border border-line bg-paper px-4 py-2.5 text-[0.8rem] transition-colors hover:border-ember/50 hover:text-ember"
       >
         {{ item.label }}
       </RouterLink>

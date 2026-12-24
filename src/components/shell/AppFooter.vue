@@ -3,7 +3,7 @@
  * The site footer: `FooterSection5` fed with this garden's own navigation.
  *
  * Every link here already exists elsewhere in the app — the columns are the
- * header's routes, the three maturity deep links the homepage cards use, and the
+ * header's routes, the three maturity deep links the homepage links use, and the
  * contact rows from `CONTACTS`. Nothing in the footer is a placeholder.
  */
 import { computed } from 'vue'
@@ -23,7 +23,7 @@ const columns = computed<FooterColumn[]>(() => [
   },
   {
     /*
-     * The same `?status=` deep links the homepage cards use, with counts read
+     * The same `?status=` deep links the homepage links use, with counts read
      * from the store — so the footer doubles as a small index of the vault.
      */
     title: '笔记索引',
@@ -64,7 +64,7 @@ const toTop = () => window.scrollTo({ top: 0 })
 </script>
 
 <template>
-  <div class="mt-24">
+  <div class="mt-14">
     <FooterSection5
       brand="PRESSIDIAN"
       :headline="PROFILE.headline"
@@ -72,7 +72,7 @@ const toTop = () => window.scrollTo({ top: 0 })
       :columns="columns"
     >
       <template #logo>
-        <DanoWordmark class="w-[104px] text-ember" />
+        <DanoWordmark class="w-[88px] text-ember" />
       </template>
 
       <template #social>

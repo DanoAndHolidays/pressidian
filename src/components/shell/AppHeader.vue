@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Menu, Moon, Search, Sun, X } from 'lucide-vue-next'
+import { Github, Menu, Moon, Search, Sun, X } from 'lucide-vue-next'
 import DanoWordmark from './DanoWordmark.vue'
 import InteractiveHoverLinks from '@/components/ui/interactive-hover-links/InteractiveHoverLinks.vue'
-import { NAV_HOVER_LINKS } from '@/data/site'
+import { NAV_HOVER_LINKS, NAV_ITEMS } from '@/data/site'
 import { useUiStore } from '@/stores/ui'
 import { useNotesStore } from '@/stores/notes'
 import { useScrollLock } from '@/composables/useInteractions'
@@ -68,75 +68,63 @@ const shortcutLabel = computed(() => (isMac.value ? '⌘K' : 'Ctrl K'))
     class="site-header fixed inset-x-0 top-0 z-50"
     :class="{ 'is-scrolled': scrolled }"
   >
-    <div class="shell-wide flex h-[76px] items-center gap-4">
-      <RouterLink
-        to="/"
-        class="group flex shrink-0 items-center gap-2.5 focus-ring rounded-sm"
-        aria-label="Pressidian 首页"
-      >
-        <DanoWordmark class="w-[76px] text-ember" />
-        <span class="brand-divider" aria-hidden="true" />
-        <span class="brand-copy flex flex-col gap-1 leading-none">
-          <span class="text-[0.95rem] font-medium tracking-[-0.03em]">Pressidian</span>
-          <span class="font-mono text-[0.6rem] tracking-[0.13em] text-muted uppercase">Digital garden</span>
-        </span>
+    <div class="shell-wide header-inner">
+      <RouterLink to="/" class="brand" aria-label="Pressidian 首页">
+        <DanoWordmark class="w-[64px] text-ember" />
+        <span aria-hidden="true" />
+        Pressidian
       </RouterLink>
 
-      <nav class="ml-auto hidden items-center gap-7 lg:flex" aria-label="主导航">
-        <RouterLink v-for="item in [{ to: '/notes', label: '笔记' }, { to: '/projects', label: '项目' }, { to: '/about', label: '关于' }]" :key="item.to" :to="item.to" class="header-nav-link" active-class="is-active">{{ item.label }}</RouterLink>
+      <nav class="primary-nav" aria-label="主导航">
+        <RouterLink
+          v-for="item in NAV_ITEMS"
+          :key="item.key"
+          :to="item.to"
+          :class="{ 'is-current': route.name === 'note' && item.key === 'notes' }"
+        >
+          {{ item.shortLabel }}
+        </RouterLink>
       </nav>
-      <div class="ml-auto flex items-center gap-2 lg:ml-6">
-        <button
-          type="button"
-          class="group hidden h-9 items-center gap-2.5 rounded-md border border-transparent bg-transparent pr-2 pl-3 text-[0.76rem] text-muted transition-colors duration-300 hover:border-ember/50 hover:text-ink sm:flex focus-ring"
-          @click="ui.openPalette()"
-        >
-          <Search :size="14" class="text-muted" />
-          <span class="hidden md:inline">搜索笔记、项目…</span>
-          <span class="md:hidden">搜索</span>
-          <kbd
-            class="ml-1 rounded border border-line bg-transparent px-1.5 py-0.5 font-mono text-[0.7rem] text-faint"
-          >
-            {{ shortcutLabel }}
-          </kbd>
-        </button>
 
-        <button
-          type="button"
-          class="grid size-9 place-items-center rounded-md border border-transparent bg-transparent text-ink-soft transition-colors duration-300 hover:border-ember/50 hover:text-ember sm:hidden focus-ring"
-          aria-label="搜索"
-          @click="ui.openPalette()"
-        >
-          <Search :size="15" />
+      <div class="header-actions">
+        <button type="button" class="search-trigger" aria-label="搜索笔记和项目" @click="ui.openPalette()">
+          <Search :size="16" />
+          <span>搜索…</span>
+          <kbd>{{ shortcutLabel }}</kbd>
         </button>
-
+        <a
+          class="icon-link github-link"
+          href="https://github.com/DanoAndHolidays"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Dano 的 GitHub"
+        >
+          <Github :size="17" />
+        </a>
         <button
           type="button"
-          class="grid size-9 place-items-center rounded-md border border-transparent bg-transparent text-ink-soft transition-all duration-500 hover:border-ember/50 hover:text-ember focus-ring"
+          class="icon-link"
           :aria-label="ui.isDark ? '切换到亮色模式' : '切换到深色模式'"
           @click="ui.toggleTheme()"
         >
           <Transition name="swap" mode="out-in">
-            <Sun v-if="ui.isDark" :size="15" key="sun" />
-            <Moon v-else :size="15" key="moon" />
+            <Sun v-if="ui.isDark" :size="18" key="sun" />
+            <Moon v-else :size="17" key="moon" />
           </Transition>
         </button>
-
         <button
           type="button"
-          class="flex h-9 items-center gap-2 rounded-md border border-transparent bg-transparent px-3 text-ink-soft transition-colors duration-300 hover:border-ember/50 hover:text-ember focus-ring"
+          class="icon-link menu-trigger"
           :aria-expanded="ui.navOpen"
           aria-controls="site-navigation"
           aria-haspopup="dialog"
           aria-label="打开导航"
           @click="ui.navOpen = !ui.navOpen"
         >
-          <span class="hidden text-[0.8rem] sm:inline">导航</span>
-          <Menu :size="16" />
+          <Menu :size="19" />
         </button>
       </div>
     </div>
-
   </header>
 
   <Teleport to="body">
@@ -149,10 +137,10 @@ const shortcutLabel = computed(() => (isMac.value ? '⌘K' : 'Ctrl K'))
       @cancel.prevent="ui.navOpen = false"
       @close="ui.navOpen = false"
     >
-      <div class="shell-wide flex min-h-[76px] items-center justify-between gap-4 border-b border-line">
+      <div class="shell-wide flex min-h-[var(--header-height)] items-center justify-between gap-4 border-b border-line">
         <span class="flex items-center gap-2.5">
           <DanoWordmark class="w-[66px]" />
-          <span class="font-serif text-[1.24rem] tracking-[-0.04em]">Pressidian</span>
+          <span class="font-semibold text-[1.05rem] tracking-[-0.04em]">Pressidian</span>
         </span>
         <div class="flex items-center gap-2">
           <button
@@ -199,12 +187,106 @@ const shortcutLabel = computed(() => (isMac.value ? '⌘K' : 'Ctrl K'))
 </template>
 
 <style scoped>
-.site-header { color: var(--ink); background: var(--canvas); border-bottom: 1px solid transparent; transition: background .3s ease, border-color .3s ease; }
-.site-header.is-scrolled { background: var(--header-glass); border-color: var(--line); backdrop-filter: blur(18px); }
-.brand-divider { width: 1px; height: 26px; margin-inline: 7px; background: var(--line-strong); }
-.header-nav-link { font-size: 13px; color: var(--muted); transition: color .2s; }
-.header-nav-link:hover, .header-nav-link.is-active { color: var(--ember); }
-@media (max-width: 479px) { .brand-divider, .brand-copy { display: none; } }
+.site-header {
+  color: var(--ink);
+  background: var(--canvas);
+  border-bottom: 1px solid var(--line);
+  transition: background .2s;
+}
+.site-header.is-scrolled {
+  background: var(--header-glass);
+  backdrop-filter: blur(18px);
+}
+.header-inner, .brand, .primary-nav, .header-actions, .search-trigger, .icon-link {
+  display: flex;
+  align-items: center;
+}
+.header-inner {
+  height: calc(var(--header-height) - 1px);
+  justify-content: space-between;
+}
+.brand {
+  gap: 13px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.035em;
+}
+.brand span {
+  width: 1px;
+  height: 18px;
+  background: var(--line-strong);
+  transform: skew(-15deg);
+}
+.primary-nav, .header-actions { gap: 4px; }
+.primary-nav a, .header-actions > * {
+  border-radius: 7px;
+  color: var(--ink-soft);
+  transition: background .16s, color .16s, border-color .16s;
+}
+.primary-nav a {
+  padding: 5px 15px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.primary-nav a:hover, .icon-link:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.primary-nav .router-link-active, .primary-nav .is-current {
+  color: var(--ink);
+  background: var(--paper-2);
+}
+.icon-link { width: 34px; height: 34px; justify-content: center; }
+.menu-trigger { display: none; }
+.header-actions .search-trigger {
+  width: clamp(142px, 13vw, 186px);
+  height: 32px;
+  gap: 9px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--paper) 68%, transparent);
+  box-shadow: var(--shadow-xs);
+  color: var(--muted);
+  padding: 0 7px 0 10px;
+  font-size: 12px;
+  margin-right: 9px;
+}
+.search-trigger:hover { border-color: var(--line-strong); color: var(--ink); }
+.search-trigger kbd {
+  margin-left: auto;
+  padding: 1px 5px;
+  font: 11px/1.35 var(--font-sans);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--canvas);
+}
+@media (max-width: 960px) {
+  .primary-nav a { padding-inline: 10px; }
+  .header-actions .search-trigger {
+    background: transparent;
+    border: 0;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    color: var(--ink-soft);
+    box-shadow: none;
+  }
+  .search-trigger span, .search-trigger kbd { display: none; }
+}
+@media (max-width: 760px) {
+  .primary-nav, .github-link { display: none; }
+  .menu-trigger { display: flex; }
+  .header-actions { margin-right: -7px; }
+  .brand { gap: 10px; font-size: 16px; }
+  .brand svg { width: 55px; }
+}
+@media (max-width: 350px) {
+  .brand { font-size: 0; }
+  .brand span { display: none; }
+}
 
 .swap-enter-active,
 .swap-leave-active {

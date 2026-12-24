@@ -32,15 +32,13 @@ const PANEL_WIDTH = 232
 const GAP = 8
 const EDGE = 12
 
-const position = ref({ top: 0, left: 0, width: PANEL_WIDTH })
+const position = ref({ above: false, offset: 0, left: 0, width: PANEL_WIDTH })
 
 const selected = computed(() => props.options.find((option) => option.value === props.modelValue))
 
 /**
  * The popover is teleported and pinned to the trigger with viewport
- * coordinates. An absolutely positioned panel would be clipped twice over: the
- * toolbar scrolls horizontally on narrow screens, and the sticky wrapper
- * would swallow anything painted outside its own box.
+ * coordinates so the sticky toolbar doesn't clip the options.
  */
 function place() {
   const element = trigger.value
@@ -49,8 +47,11 @@ function place() {
   const width = Math.max(PANEL_WIDTH, rect.width)
   const preferred = props.align === 'right' ? rect.right - width : rect.left
   const maxLeft = Math.max(EDGE, window.innerWidth - width - EDGE)
+  const below = window.innerHeight - rect.bottom
+  const above = below < Math.min(panel.value?.scrollHeight ?? 288, 288) + GAP + EDGE && rect.top > below
   position.value = {
-    top: rect.bottom + GAP,
+    above,
+    offset: (above ? window.innerHeight - rect.top : rect.bottom) + GAP,
     left: Math.min(Math.max(EDGE, preferred), maxLeft),
     width,
   }
@@ -85,6 +86,20 @@ function onKeydown(event: KeyboardEvent) {
   close(true)
 }
 
+function moveFocus(event: KeyboardEvent) {
+  const option = event.target as HTMLElement
+  const destinations: Record<string, Element | null | undefined> = {
+    ArrowDown: option.nextElementSibling,
+    ArrowUp: option.previousElementSibling,
+    Home: panel.value?.firstElementChild,
+    End: panel.value?.lastElementChild,
+  }
+  if (!(event.key in destinations)) return
+  event.preventDefault()
+  const target = destinations[event.key]
+  if (target instanceof HTMLElement) target.focus()
+}
+
 watch(open, async (value) => {
   if (!value) {
     window.removeEventListener('scroll', place, true)
@@ -93,9 +108,9 @@ watch(open, async (value) => {
   }
   await nextTick()
   place()
-  panel.value
-    ?.querySelector<HTMLElement>('[data-active="true"]')
-    ?.focus({ preventScroll: true })
+  const active = panel.value?.querySelector<HTMLElement>('[data-active="true"]')
+  active?.focus({ preventScroll: true })
+  if (active && panel.value) panel.value.scrollTop = active.offsetTop - panel.value.clientHeight / 2
   window.addEventListener('scroll', place, true)
   window.addEventListener('resize', place)
 })
@@ -114,16 +129,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="shrink-0">
+  <div class="min-w-0">
     <button
       ref="trigger"
       type="button"
       :class="
         cn(
-          'group flex h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-[0.76rem] whitespace-nowrap transition-colors duration-300',
+          'flex h-9 w-full cursor-pointer items-center justify-between gap-1 rounded-[7px] border px-2 text-xs whitespace-nowrap transition-colors sm:gap-2 sm:px-3 sm:text-[13px]',
           open || active
-            ? 'border-ember/55 bg-ember/10 text-ember'
-            : 'border-line bg-paper text-ink-soft hover:border-ember/40 hover:text-ink',
+            ? 'border-ember/40 bg-ember/8 text-ember-deep'
+            : 'border-line bg-paper text-ink-soft hover:border-line-strong hover:text-ink',
         )
       "
       aria-haspopup="listbox"
@@ -131,10 +146,11 @@ onBeforeUnmount(() => {
       :aria-label="label"
       @click="toggle"
     >
-      <span class="min-w-0 max-w-[8.5rem] truncate">{{ selected?.label ?? label }}</span>
+      <slot name="icon" />
+      <span class="min-w-0 flex-1 truncate text-left sm:max-w-28">{{ selected?.label ?? label }}</span>
       <ChevronDown
         :size="13"
-        class="shrink-0 text-faint transition-transform duration-300"
+        class="shrink-0 text-faint transition-transform"
         :class="open && 'rotate-180 text-ember'"
       />
     </button>
@@ -151,8 +167,14 @@ onBeforeUnmount(() => {
           ref="panel"
           role="listbox"
           :aria-label="label"
-          class="fixed z-[70] max-h-72 overflow-y-auto rounded-2xl border border-line bg-paper p-1.5 shadow-[var(--shadow-lg)]"
-          :style="{ top: `${position.top}px`, left: `${position.left}px`, width: `${position.width}px` }"
+          @keydown="moveFocus"
+          class="fixed z-[70] overflow-y-auto rounded-sm border border-line bg-paper p-1 shadow-md"
+          :style="{
+            [position.above ? 'bottom' : 'top']: `${position.offset}px`,
+            left: `${position.left}px`,
+            width: `${position.width}px`,
+            maxHeight: `min(18rem, 100dvh - ${position.offset + EDGE}px)`,
+          }"
         >
           <button
             v-for="option in options"
@@ -163,7 +185,7 @@ onBeforeUnmount(() => {
             :aria-selected="option.value === modelValue"
             :class="
               cn(
-                'flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[0.8rem] transition-colors duration-200',
+                'flex w-full cursor-pointer items-center gap-2 rounded-xs px-2.5 py-2 text-left text-[13px] transition-colors',
                 option.value === modelValue
                   ? 'bg-ember/12 text-ember'
                   : 'text-ink-soft hover:bg-paper-2 hover:text-ink',

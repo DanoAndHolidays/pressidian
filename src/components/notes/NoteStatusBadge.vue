@@ -8,7 +8,7 @@ const props = withDefaults(
   defineProps<{
     /** Falls back to the seedling stage when the index has no value yet. */
     status?: NoteStatus | null
-    /** `dot` is the inline marker, `chip` the boxed label. */
+    /** `dot` is an inline status, `chip` a tinted label, `text` muted. */
     variant?: 'dot' | 'chip' | 'text'
     class?: string
   }>(),
@@ -20,37 +20,39 @@ const meta = computed(() => STATUS_META[props.status ?? 'seedling'] ?? STATUS_ME
 
 <template>
   <span
-    v-if="variant === 'dot'"
-    :class="cn('inline-flex items-center gap-2 font-mono text-[0.7rem] tracking-[0.1em] uppercase', $props.class)"
-    :title="meta.hint"
-  >
-    <i
-      class="size-1.5 rounded-full"
-      :style="{ background: `var(--${meta.tone})` }"
-      aria-hidden="true"
-    />
-    {{ meta.label }}
-  </span>
-
-  <span
-    v-else-if="variant === 'chip'"
     :class="
       cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[0.72rem] font-medium',
+        'inline-flex items-center gap-1.5 whitespace-nowrap font-sans text-xs tracking-normal',
+        variant === 'text' && 'text-muted',
+        variant === 'chip' && 'status-chip rounded-xs border px-2 py-0.5 font-medium',
         $props.class,
       )
     "
-    :style="{
-      borderColor: `color-mix(in oklab, var(--${meta.tone}) 38%, var(--line))`,
-      color: `var(--${meta.tone})`,
-      background: `color-mix(in oklab, var(--${meta.tone}) 9%, transparent)`,
-    }"
+    :style="{ '--status-color': `var(--${meta.tone})` }"
+    :title="meta.hint"
   >
-    <span aria-hidden="true">{{ meta.icon }}</span>
+    <svg
+      width="14" height="14" viewBox="0 0 16 16" fill="none"
+      stroke="var(--status-color)" stroke-width="1.6" aria-hidden="true"
+    >
+      <template v-if="status === 'evergreen'">
+        <circle cx="8" cy="8" r="7" stroke="none" fill="var(--status-color)" />
+        <path d="m4.75 8 2.15 2.15 4.35-4.35" stroke="var(--canvas)" stroke-linecap="round" stroke-linejoin="round" />
+      </template>
+      <template v-else-if="status === 'growing'">
+        <circle cx="8" cy="8" r="6.5" />
+        <path d="M8 3.5a4.5 4.5 0 0 1 0 9Z" stroke="none" fill="var(--status-color)" />
+      </template>
+      <circle v-else cx="8" cy="8" r="6.5" stroke-dasharray="2.55 1.53" />
+    </svg>
     {{ meta.label }}
   </span>
-
-  <span v-else :class="cn('text-[0.72rem] text-muted', $props.class)">
-    {{ meta.icon }} {{ meta.label }}
-  </span>
 </template>
+
+<style scoped>
+.status-chip {
+  border-color: color-mix(in oklab, var(--status-color) 25%, var(--line));
+  color: color-mix(in oklab, var(--status-color) 64%, var(--ink));
+  background: color-mix(in oklab, var(--status-color) 8%, transparent);
+}
+</style>

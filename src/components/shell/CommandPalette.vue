@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowRight, CornerDownLeft, FileText, Folder, Layers, Moon, Sun } from 'lucide-vue-next'
+import { ArrowRight, CornerDownLeft, FileText, Folder, Layers, Menu, Moon, Search, Sun } from 'lucide-vue-next'
 import { useNotesStore } from '@/stores/notes'
 import { useUiStore } from '@/stores/ui'
 import { NAV_ITEMS, PROJECTS } from '@/data/site'
@@ -29,7 +29,9 @@ const router = useRouter()
 const query = ref('')
 const cursor = ref(0)
 const inputRef = ref<HTMLInputElement | null>(null)
+const closeRef = ref<HTMLButtonElement | null>(null)
 const listRef = ref<HTMLElement | null>(null)
+let previousFocus: HTMLElement | null = null
 
 useHotkey('mod+k', () => (ui.paletteOpen ? ui.closePalette() : ui.openPalette()))
 useScrollLock(computed(() => ui.paletteOpen))
@@ -50,6 +52,16 @@ const staticCommands = computed<Command[]>(() => [
     external: project.demo,
   })),
   {
+    id: 'action-nav',
+    label: '打开导航',
+    hint: '浏览花园',
+    group: '操作',
+    run: () => {
+      ui.closePalette()
+      ui.navOpen = true
+    },
+  },
+  {
     id: 'action-theme',
     label: ui.isDark ? '切换到亮色模式' : '切换到深色模式',
     hint: '外观',
@@ -64,7 +76,7 @@ const noteCommands = computed<Command[]>(() => {
   return source.map((note) => ({
     id: `note-${note.path}`,
     label: note.title,
-    hint: `${formatDate(note.date)} · ${note.readingTime} 分钟 · ${note.tags.slice(0, 2).join(' / ')}`,
+    hint: `${note.dateSource === 'inferred' ? '~' : ''}${formatDate(note.date)} · ${note.readingTime} 分钟 · ${note.tags.slice(0, 2).join(' / ')}`,
     group: '笔记' as const,
     to: note.path,
     status: note.status,
@@ -94,8 +106,9 @@ const grouped = computed(() => {
 
 const flat = computed(() => grouped.value.flatMap((section) => section.items))
 
-watch(results, () => {
+watch(query, () => {
   cursor.value = 0
+  if (listRef.value) listRef.value.scrollTop = 0
 })
 
 watch(
@@ -103,14 +116,23 @@ watch(
   async (open) => {
     if (!open) {
       query.value = ''
+      cursor.value = 0
+      previousFocus?.focus({ preventScroll: true })
+      previousFocus = null
       return
     }
+    previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     await nextTick()
     inputRef.value?.focus()
   },
 )
 
 const close = () => ui.closePalette()
+
+function cycleFocus() {
+  if (document.activeElement === inputRef.value) closeRef.value?.focus()
+  else inputRef.value?.focus()
+}
 
 const run = async (command: Command | undefined) => {
   if (!command) return
@@ -141,6 +163,7 @@ const move = (delta: number) => {
 }
 
 const onKeydown = (event: KeyboardEvent) => {
+  if (event.isComposing) return
   if (event.key === 'ArrowDown') {
     event.preventDefault()
     move(1)
@@ -163,7 +186,7 @@ const onKeydown = (event: KeyboardEvent) => {
 }
 
 const onGlobalKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape' && ui.paletteOpen) close()
+  if (!event.isComposing && event.key === 'Escape' && ui.paletteOpen) close()
 }
 
 onMounted(() => window.addEventListener('keydown', onGlobalKeydown))
@@ -182,34 +205,42 @@ const groupIcon = (group: Command['group']) => {
     <Transition name="palette">
       <div
         v-if="ui.paletteOpen"
-        class="fixed inset-0 z-[80] flex items-start justify-center px-4 pt-[12vh]"
+        class="fixed inset-0 z-[80] flex items-start justify-center px-3 pt-[7dvh] sm:pt-[12dvh]"
         role="dialog"
         aria-modal="true"
         aria-label="全局搜索"
+        @keydown.tab.prevent="cycleFocus"
       >
         <div
-          class="absolute inset-0 bg-forest/45 backdrop-blur-md"
+          class="absolute inset-0 bg-black/35 backdrop-blur-[5px]"
           @click="close"
           aria-hidden="true"
         />
 
         <div
-          class="relative flex max-h-[70vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[var(--shadow-lg)]"
+          class="relative flex max-h-[min(76dvh,36rem)] w-full max-w-[39rem] flex-col overflow-hidden rounded-[13px] border border-line-strong bg-paper shadow-[0_18px_90px_-16px_rgba(0,0,0,.36)]"
         >
           <div class="flex items-center gap-3 border-b border-line px-4 py-3.5">
-            <span class="font-mono text-xs text-ember select-none">⌘</span>
+            <Search :size="18" class="shrink-0 text-muted" />
             <input
               ref="inputRef"
               v-model="query"
               type="text"
               class="min-w-0 flex-1 bg-transparent text-[0.95rem] outline-none placeholder:text-faint"
-              placeholder="搜索笔记标题、标签、路径，或跳转到某一页…"
+              role="combobox"
+              aria-label="搜索笔记、项目和页面"
+              aria-expanded="true"
+              aria-controls="search-results"
+              :aria-activedescendant="flat.length ? 'search-item-' + cursor : undefined"
+              placeholder="搜索笔记、项目和页面…"
               autocomplete="off"
               spellcheck="false"
               @keydown="onKeydown"
             />
             <button
+              ref="closeRef"
               type="button"
+              aria-label="关闭搜索"
               class="rounded border border-line px-1.5 py-0.5 font-mono text-[0.7rem] text-faint transition-colors hover:border-ember/40 hover:text-ember"
               @click="close"
             >
@@ -217,7 +248,7 @@ const groupIcon = (group: Command['group']) => {
             </button>
           </div>
 
-          <div ref="listRef" class="hide-scrollbar min-h-0 flex-1 overflow-y-auto py-2">
+          <div ref="listRef" id="search-results" role="listbox" aria-label="搜索结果" class="min-h-0 overflow-y-auto py-1">
             <template v-if="flat.length">
               <div v-for="section in grouped" :key="section.key" class="px-2 pb-1">
                 <p
@@ -232,18 +263,24 @@ const groupIcon = (group: Command['group']) => {
                   v-for="item in section.items"
                   :key="item.id"
                   type="button"
-                  :data-index="flat.findIndex((entry) => entry.id === item.id)"
+                  role="option"
+                  tabindex="-1"
+                  :id="'search-item-' + flat.indexOf(item)"
+                  :aria-selected="flat[cursor]?.id === item.id"
+                  :data-index="flat.indexOf(item)"
                   :class="
                     cn(
-                      'group flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors duration-150',
+                      'group flex w-full items-center gap-3 rounded-[6px] px-2.5 py-2 text-left transition-colors duration-150',
                       flat[cursor]?.id === item.id
-                        ? 'bg-ember/12 text-ink'
+                        ? 'bg-paper-2 text-ink'
                         : 'text-ink-soft hover:bg-paper-2',
                     )
                   "
-                  @mouseenter="cursor = flat.findIndex((entry) => entry.id === item.id)"
+                  @mousemove="cursor = flat.indexOf(item)"
+                  @mousedown.prevent
                   @click="run(item)"
                 >
+                  <component :is="item.id === 'action-nav' ? Menu : groupIcon(item.group)" :size="16" class="shrink-0 text-muted" />
                   <span class="min-w-0 flex-1">
                     <span class="block truncate text-[0.88rem]">{{ item.label }}</span>
                     <span class="block truncate font-mono text-[0.7rem] text-faint">
@@ -254,7 +291,7 @@ const groupIcon = (group: Command['group']) => {
                     v-if="item.status"
                     :status="item.status"
                     variant="dot"
-                    class="shrink-0"
+                    class="hidden shrink-0 text-muted sm:inline-flex"
                   />
                   <ArrowRight
                     :size="13"
@@ -266,7 +303,7 @@ const groupIcon = (group: Command['group']) => {
             </template>
 
             <div v-else class="px-5 py-10 text-center">
-              <p class="font-serif text-lg">🦊 狐狸翻遍了花园，没有找到匹配的内容。</p>
+              <p class="text-base font-medium">没有找到匹配的内容</p>
               <p class="mt-1 text-[0.78rem] text-muted">
                 试试更短的关键词，或者直接按标签浏览笔记库。
               </p>

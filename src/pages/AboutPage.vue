@@ -6,7 +6,6 @@ import DanoLogo from '@/components/shell/DanoLogo.vue'
 import Velaris from '@/components/ui/velaris/Velaris.vue'
 import { AWARDS, CONTACTS, PROFILE, SKILL_GROUPS, TIMELINE } from '@/data/site'
 import { useNotesStore } from '@/stores/notes'
-import { compactNumber } from '@/lib/format'
 
 const notes = useNotesStore()
 
@@ -29,7 +28,7 @@ const facts = computed(() => [
   { label: 'Currently', value: PROFILE.currently },
   { label: 'Based in', value: `${PROFILE.city} · CN` },
   { label: 'Notes published', value: `${notes.stats.total} 篇` },
-  { label: 'Knowledge weight', value: `${compactNumber(notes.stats.weight)} 字` },
+  { label: 'Knowledge weight', value: `${notes.stats.weight.toLocaleString('zh-CN', { notation: 'compact', maximumFractionDigits: 1 })} 字` },
 ])
 </script>
 
@@ -44,20 +43,20 @@ const facts = computed(() => [
       :speed="1"
       :grain="0.3"
       height="auto"
-      class="min-h-[24rem] rounded-[2rem] border border-hero-line"
+      class="min-h-[24rem] rounded-[12px] border border-hero-line"
     >
       <div class="grid min-h-[24rem] items-center gap-8 p-7 sm:p-10 lg:grid-cols-[1.4fr_auto]">
         <div>
           <p class="font-mono text-[0.7rem] tracking-[0.2em] text-ember uppercase">About Dano</p>
           <h1
-            class="mt-4 font-serif text-[clamp(1.9rem,4.6vw,3.4rem)] leading-[1.08] tracking-[-0.05em] text-hero-fg"
+            class="mt-4 font-sans text-[clamp(1.25rem,6.6vw,1.9rem)] leading-[1.2] font-semibold tracking-[-0.045em] text-hero-fg sm:text-[clamp(1.9rem,4.6vw,3.4rem)]"
           >
             写代码，做产品，<br />
             也整理一路上的判断。
           </h1>
           <p class="mt-5 max-w-xl text-[0.9rem] leading-relaxed text-hero-muted">
-            Crafting high-performance, immersive digital experiences where code meets art.
-            我把做过的事、踩过的坑和想清楚的问题，都留在这座花园里。
+            我是 {{ PROFILE.name }}，一名{{ PROFILE.role }}。<br />
+            这里记录我做过的项目、踩过的坑，还有一路想清楚的问题。
           </p>
         </div>
 
@@ -71,10 +70,10 @@ const facts = computed(() => [
     </Velaris>
 
     <!-- ============ FACTS ============ -->
-    <section v-reveal class="mt-6 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+    <section v-reveal class="mt-6 grid gap-px overflow-hidden rounded-[10px] border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="fact in facts" :key="fact.label" class="bg-paper px-5 py-4">
         <p class="font-mono text-[0.72rem] tracking-[0.14em] text-faint uppercase">{{ fact.label }}</p>
-        <p class="mt-2 font-serif text-[1.1rem] leading-snug">{{ fact.value }}</p>
+        <p class="mt-2 font-sans text-[1.1rem] leading-snug">{{ fact.value }}</p>
       </div>
     </section>
 
@@ -83,7 +82,7 @@ const facts = computed(() => [
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p class="eyebrow">Experience / Education</p>
-          <h2 class="mt-3 font-serif text-[clamp(1.8rem,3.8vw,2.6rem)] tracking-[-0.04em]">
+          <h2 class="mt-3 font-sans text-[clamp(1.6rem,3.2vw,2.2rem)] tracking-[-0.04em]">
             时间线上的一些节点
           </h2>
         </div>
@@ -115,9 +114,9 @@ const facts = computed(() => [
             </p>
           </div>
 
-          <div class="group rounded-2xl border border-line bg-paper p-5 transition-all duration-500 hover:-translate-y-1 hover:border-ember/45 hover:shadow-[var(--shadow-sm)]">
+          <div class="group rounded-[10px] border border-line bg-paper p-5 transition-colors hover:border-line-strong">
             <div class="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 class="font-serif text-[1.3rem] tracking-[-0.03em]">{{ entry.title }}</h3>
+              <h3 class="font-sans text-[1.3rem] tracking-[-0.03em]">{{ entry.title }}</h3>
               <span class="text-[0.8rem] text-ember">{{ entry.place }}</span>
             </div>
             <p class="mt-2.5 text-[0.86rem] leading-relaxed text-muted">{{ entry.description }}</p>
@@ -130,7 +129,7 @@ const facts = computed(() => [
     <section class="pt-16">
       <header>
         <p class="eyebrow">Toolbox</p>
-        <h2 class="mt-3 font-serif text-[clamp(1.8rem,3.8vw,2.6rem)] tracking-[-0.04em]">
+        <h2 class="mt-3 font-sans text-[clamp(1.6rem,3.2vw,2.2rem)] tracking-[-0.04em]">
           顺手和不顺手的工具
         </h2>
       </header>
@@ -140,11 +139,11 @@ const facts = computed(() => [
           v-for="(group, index) in SKILL_GROUPS"
           :key="group.title"
           v-reveal="index * 90"
-          class="rounded-2xl border border-line bg-paper p-5 transition-all duration-500 hover:-translate-y-1 hover:border-ember/45"
+          class="rounded-[10px] border border-line bg-paper p-5 transition-colors hover:border-line-strong"
         >
           <div class="flex items-start justify-between gap-3">
             <div>
-              <h3 class="font-serif text-[1.2rem] tracking-[-0.03em]">{{ group.title }}</h3>
+              <h3 class="font-sans text-[1.2rem] tracking-[-0.03em]">{{ group.title }}</h3>
               <p class="mt-1 text-[0.76rem] text-muted">{{ group.caption }}</p>
             </div>
             <Sparkles :size="15" class="mt-1 shrink-0 text-ember" />
@@ -166,12 +165,12 @@ const facts = computed(() => [
 
     <!-- ============ AWARDS ============ -->
     <section class="pt-16">
-      <div v-reveal class="grid gap-8 rounded-[1.75rem] border border-line bg-paper-2/70 p-7 sm:p-9 lg:grid-cols-[1fr_1.3fr]">
+      <div v-reveal class="grid gap-8 rounded-[10px] border border-line bg-paper-2/70 p-7 sm:p-9 lg:grid-cols-[1fr_1.3fr]">
         <div>
           <p class="eyebrow flex items-center gap-2">
             <Award :size="13" /> Selected honours
           </p>
-          <h2 class="mt-3 font-serif text-[clamp(1.6rem,3.2vw,2.2rem)] leading-tight tracking-[-0.04em]">
+          <h2 class="mt-3 font-sans text-[clamp(1.6rem,3.2vw,2.2rem)] leading-tight tracking-[-0.04em]">
             竞赛与奖项
           </h2>
           <p class="mt-3 text-[0.86rem] leading-relaxed text-muted">
@@ -187,7 +186,7 @@ const facts = computed(() => [
           <li
             v-for="award in AWARDS"
             :key="award"
-            class="flex items-start gap-3 rounded-xl border border-line bg-paper px-4 py-3.5 text-[0.86rem] transition-colors hover:border-ember/45"
+            class="flex items-start gap-3 rounded-[7px] border border-line bg-paper px-4 py-3.5 text-[0.86rem] transition-colors hover:border-ember/45"
           >
             <span class="mt-1.5 size-1.5 shrink-0 rounded-full bg-ember" aria-hidden="true" />
             {{ award }}
@@ -202,7 +201,7 @@ const facts = computed(() => [
         <p class="eyebrow flex items-center gap-2">
           <Mail :size="13" /> Get in touch
         </p>
-        <h2 class="mt-3 font-serif text-[clamp(1.8rem,3.8vw,2.6rem)] tracking-[-0.04em]">
+        <h2 class="mt-3 font-sans text-[clamp(1.6rem,3.2vw,2.2rem)] tracking-[-0.04em]">
           想聊聊，随时找我
         </h2>
       </header>
@@ -215,13 +214,13 @@ const facts = computed(() => [
           :href="contact.href"
           target="_blank"
           rel="noreferrer"
-          class="group flex items-center justify-between gap-4 rounded-2xl border border-line bg-paper px-5 py-4 transition-all duration-500 hover:-translate-y-1 hover:border-ember/45"
+          class="group flex items-center justify-between gap-4 rounded-[10px] border border-line bg-paper px-5 py-4 transition-colors hover:border-line-strong"
         >
           <span>
             <span class="block font-mono text-[0.7rem] tracking-[0.13em] text-faint uppercase">
               {{ contact.label }}
             </span>
-            <span class="mt-1 block font-serif text-[1.05rem] transition-colors group-hover:text-ember">
+            <span class="mt-1 block font-sans text-[1.05rem] transition-colors group-hover:text-ember">
               {{ contact.value }}
             </span>
           </span>

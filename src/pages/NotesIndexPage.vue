@@ -1,23 +1,26 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ArrowUpRight, LayoutGrid, List, Search, SlidersHorizontal, X } from 'lucide-vue-next'
+import {
+  ArrowDownWideNarrow, ArrowUpRight, CircleDot, Clock3, FolderTree, LayoutGrid,
+  Link2, List, Search, SearchX, Tag, X,
+} from 'lucide-vue-next'
 import NoteStatusBadge from '@/components/notes/NoteStatusBadge.vue'
 import KnowledgeTree from '@/components/notes/KnowledgeTree.vue'
 import FilterSelect from '@/components/notes/FilterSelect.vue'
 import { useNotesStore, type SortKey } from '@/stores/notes'
 import { STATUS_META } from '@/data/site'
-import { compactNumber, relativeTime } from '@/lib/format'
+import { formatDate } from '@/lib/format'
 import { useSpotlight } from '@/composables/useInteractions'
 import { cn } from '@/lib/utils'
-import type { NoteStatus } from '@/lib/notes/types'
+import type { NoteMeta, NoteStatus } from '@/lib/notes/types'
 
 const notes = useNotesStore()
 const route = useRoute()
 const { onPointerMove } = useSpotlight()
 
 const query = ref('')
-const view = ref<'grid' | 'list'>(localStorage.getItem('pressidian:notes-view') === 'list' ? 'list' : 'grid')
+const view = ref<'grid' | 'list'>(localStorage.getItem('pressidian:notes-view') === 'grid' ? 'grid' : 'list')
 const showTree = ref(false)
 
 watch(view, (value) => {
@@ -36,7 +39,7 @@ const SORTS: Array<{ key: SortKey; label: string }> = [
 ]
 
 const STATUSES: Array<{ key: NoteStatus | 'all'; label: string }> = [
-  { key: 'all', label: '全部' },
+  { key: 'all', label: '全部状态' },
   { key: 'evergreen', label: STATUS_META.evergreen.label },
   { key: 'growing', label: STATUS_META.growing.label },
   { key: 'seedling', label: STATUS_META.seedling.label },
@@ -61,7 +64,7 @@ const selectSort = (value: string) => {
 }
 
 /**
- * `?status=evergreen` is how the homepage's maturity fold cards hand off to this
+ * `?status=evergreen` is how the homepage's maturity links hand off to this
  * page. Only a *known* value is applied: an absent or unrecognised query leaves
  * the store's persisted filter alone, so returning here without a query keeps
  * whatever the reader last chose.
@@ -97,259 +100,251 @@ const clearFilters = () => {
   notes.activeTag = '全部'
   notes.statusFilter = 'all'
 }
+
+const dateLabel = (note: NoteMeta) =>
+  (note.dateSource === 'inferred' ? '~' : '') + formatDate(note.date)
+
+const metrics = computed(() => {
+  const { total, weight, links, minutes } = notes.stats
+  const words = weight.toLocaleString('zh-CN', { notation: 'compact', maximumFractionDigits: 1 })
+  return [
+    { label: '公开笔记', value: total },
+    { label: '总字数', value: words },
+    { label: '双向关联', value: links },
+    { label: '阅读时长', value: minutes, unit: '分钟' },
+  ]
+})
 </script>
 
 <template>
-  <div class="shell-wide pt-8 pb-2">
-    <!-- ============ HEADER ============ -->
-    <header class="grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-end">
+  <div class="shell-wide pt-10 pb-2 md:pt-16">
+    <header class="flex flex-wrap items-end justify-between gap-5">
       <div>
-        <p class="eyebrow">The knowledge garden</p>
-        <h1 class="mt-4 font-serif text-[clamp(2.3rem,5.4vw,4.2rem)] leading-[1.04] tracking-[-0.05em]">
-          笔记不是归档，<br />
-          而是<span class="text-gradient-ember italic">正在生长</span>的路径。
+        <p class="eyebrow">Knowledge base</p>
+        <h1 class="mt-3 font-sans text-[clamp(2rem,4.3vw,3.25rem)] leading-tight font-semibold tracking-[-0.045em]">
+          知识笔记
         </h1>
-        <p class="mt-5 max-w-xl text-[0.9rem] leading-relaxed text-muted">
-          {{ notes.stats.total }} 篇公开笔记，共 {{ compactNumber(notes.stats.weight) }} 字、
-          {{ notes.stats.links }} 条双向关联。可以按主题筛选，也可以直接搜索标题或路径。
-        </p>
       </div>
-
-      <div class="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line">
+      <dl class="flex w-full items-center justify-between divide-line text-xs text-muted sm:w-auto sm:divide-x sm:pb-1">
         <div
-          v-for="stat in [
-            { label: '笔记', value: notes.stats.total },
-            { label: '分钟阅读', value: notes.stats.minutes },
-            { label: '关联', value: notes.stats.links },
-            { label: '路径', value: notes.stats.folders },
-          ]"
+          v-for="stat in metrics"
           :key="stat.label"
-          class="bg-paper px-4 py-3.5"
+          class="flex flex-col-reverse gap-0.5 first:pl-0 last:pr-0 sm:px-8"
         >
-          <p class="font-mono text-[0.72rem] tracking-[0.13em] text-faint uppercase">
-            {{ stat.label }}
-          </p>
-          <p class="mt-1.5 font-serif text-xl tracking-[-0.02em]">{{ stat.value }}</p>
+          <dt>{{ stat.label }}</dt>
+          <dd class="text-base font-medium tracking-tight text-ink tabular-nums md:text-2xl">
+            {{ stat.value }}
+            <span v-if="stat.unit" class="text-xs font-normal tracking-normal text-muted">{{ stat.unit }}</span>
+          </dd>
         </div>
-      </div>
+      </dl>
     </header>
 
-    <!-- ============ TOOLBAR ============ -->
-    <div class="sticky top-[76px] z-30 -mx-1 mt-6 border-y border-line bg-[var(--glass)] px-1 py-2 backdrop-blur-xl">
-      <div class="flex flex-wrap items-center gap-2">
-        <label
-          class="order-1 flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-line bg-paper px-4 transition-colors focus-within:border-ember/60 sm:max-w-[24rem] sm:min-w-[8rem]"
-        >
-          <Search :size="15" class="shrink-0 text-ember" />
-          <input
-            v-model="query"
-            type="search"
-            placeholder="搜索标题、摘要、标签或路径…"
-            class="min-w-0 flex-1 bg-transparent text-[0.86rem] outline-none placeholder:text-faint"
-            aria-label="搜索笔记"
-          />
-          <button
-            v-if="query"
-            type="button"
-            class="text-faint transition-colors hover:text-ember"
-            aria-label="清空搜索"
-            @click="query = ''"
-          >
-            <X :size="14" />
-          </button>
-        </label>
-
-        <!--
-          Narrow screens get their own row for the filters. `sm:contents` drops
-          this wrapper on wider viewports so the same controls reflow back into
-          the single toolbar row without duplicating markup.
-        -->
-        <div class="order-4 flex w-full flex-wrap items-center gap-2 sm:contents">
-          <button
-            type="button"
-            aria-label="目录"
-            title="目录"
-            :class="
-              cn(
-                'order-1 flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[0.78rem] transition-colors sm:order-2 lg:hidden',
-                showTree ? 'border-ember/50 text-ember' : 'border-line text-ink-soft',
-              )
-            "
-            @click="showTree = !showTree"
-          >
-            <SlidersHorizontal :size="14" />
-            <span class="hidden sm:inline">目录</span>
-          </button>
-
-          <FilterSelect
-            v-model="notes.activeTag"
-            class="order-2 sm:order-3"
-            :options="tagOptions"
-            label="筛选主题"
-            :active="notes.activeTag !== '全部'"
-          />
-
-          <FilterSelect
-            class="order-3 sm:order-4"
-            :model-value="notes.statusFilter"
-            :options="statusOptions"
-            label="筛选状态"
-            :active="notes.statusFilter !== 'all'"
-            @update:model-value="selectStatus"
-          />
-
-          <FilterSelect
-            class="order-4 sm:order-5"
-            :model-value="notes.sortKey"
-            :options="sortOptions"
-            label="排序方式"
-            align="right"
-            @update:model-value="selectSort"
-          />
-        </div>
-
-        <div class="order-2 ml-auto flex shrink-0 items-center gap-1 rounded-full border border-line bg-paper p-1 sm:order-6">
-          <button
-            type="button"
-            :class="cn('grid size-7 place-items-center rounded-full transition-colors', view === 'grid' ? 'bg-ink text-canvas' : 'text-muted hover:text-ink')"
-            aria-label="网格视图"
-            @click="view = 'grid'"
-          >
-            <LayoutGrid :size="14" />
-          </button>
-          <button
-            type="button"
-            :class="cn('grid size-7 place-items-center rounded-full transition-colors', view === 'list' ? 'bg-ink text-canvas' : 'text-muted hover:text-ink')"
-            aria-label="列表视图"
-            @click="view = 'list'"
-          >
-            <List :size="14" />
-          </button>
-        </div>
-
+    <div class="sticky top-16 z-30 mt-6 flex flex-wrap items-center gap-2 border-y border-line bg-canvas/95 py-3 backdrop-blur-xl md:mt-9">
+      <button
+        type="button"
+        aria-label="目录"
+        title="目录"
+        :aria-expanded="showTree"
+        aria-controls="note-tree"
+        :class="cn(
+          'grid size-9 shrink-0 place-items-center rounded-[7px] border bg-paper transition-colors lg:hidden',
+          showTree ? 'border-ember/50 text-ember' : 'border-line text-ink-soft',
+        )"
+        @click="showTree = !showTree"
+      >
+        <FolderTree :size="16" />
+      </button>
+      <label
+        class="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[7px] border border-line bg-paper px-3 transition-colors focus-within:border-ember/60 focus-within:ring-2 focus-within:ring-ember/10 md:max-w-sm"
+      >
+        <Search :size="15" class="shrink-0 text-muted" />
+        <input
+          v-model="query"
+          type="search"
+          placeholder="搜索笔记…"
+          title="搜索标题、摘要、标签或路径"
+          class="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-faint"
+          aria-label="搜索笔记"
+        />
         <button
-          v-if="hasFilters"
+          v-if="query"
           type="button"
-          class="order-3 flex shrink-0 items-center gap-1.5 font-mono text-[0.72rem] text-ember transition-opacity hover:opacity-70 sm:order-7"
-          @click="clearFilters"
+          class="cursor-pointer text-faint transition-colors hover:text-ember"
+          aria-label="清空搜索"
+          @click="query = ''"
         >
-          <X :size="12" />
-          清除筛选
+          <X :size="14" />
+        </button>
+      </label>
+
+      <div class="order-last grid w-full grid-cols-3 gap-1.5 md:order-none md:ml-auto md:flex md:w-auto md:gap-2">
+        <FilterSelect
+          v-model="notes.activeTag"
+          :options="tagOptions"
+          label="筛选主题"
+          :active="notes.activeTag !== '全部'"
+        >
+          <template #icon><Tag :size="14" class="hidden shrink-0 sm:block" /></template>
+        </FilterSelect>
+        <FilterSelect
+          :model-value="notes.statusFilter"
+          :options="statusOptions"
+          label="筛选状态"
+          :active="notes.statusFilter !== 'all'"
+          @update:model-value="selectStatus"
+        >
+          <template #icon><CircleDot :size="14" class="hidden shrink-0 sm:block" /></template>
+        </FilterSelect>
+        <FilterSelect
+          :model-value="notes.sortKey"
+          :options="sortOptions"
+          label="排序方式"
+          align="right"
+          @update:model-value="selectSort"
+        >
+          <template #icon><ArrowDownWideNarrow :size="15" class="hidden shrink-0 sm:block" /></template>
+        </FilterSelect>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-0.5 rounded-[7px] border border-line bg-paper-2 p-0.5 md:ml-2">
+        <button
+          v-for="option in [
+            { key: 'list', label: '列表视图', icon: List },
+            { key: 'grid', label: '网格视图', icon: LayoutGrid },
+          ] as const"
+          :key="option.key"
+          type="button"
+          :class="cn(
+            'grid h-[30px] w-8 cursor-pointer place-items-center rounded-[5px] transition-colors',
+            view === option.key ? 'bg-paper text-ink shadow-xs' : 'text-muted hover:text-ink',
+          )"
+          :aria-label="option.label"
+          :aria-pressed="view === option.key"
+          @click="view = option.key"
+        >
+          <component :is="option.icon" :size="16" />
         </button>
       </div>
     </div>
 
-    <!-- ============ BODY ============ -->
-    <div class="mt-6 grid gap-10 lg:grid-cols-[17rem_1fr] xl:grid-cols-[19rem_1fr]">
-      <aside :class="cn('lg:block', showTree ? 'block' : 'hidden')">
-        <div class="sticky top-[13.5rem] max-h-[calc(100svh-15rem)] overflow-x-hidden overflow-y-auto pr-1">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[16.5rem_minmax(0,1fr)]">
+      <aside
+        id="note-tree"
+        :class="cn('min-w-0 pt-4 lg:block lg:border-r lg:border-line lg:pr-4', !showTree && 'hidden')"
+      >
+        <div class="sticky top-36 max-h-[50svh] overflow-x-hidden overflow-y-auto lg:max-h-[calc(100svh-10rem)]">
           <KnowledgeTree />
         </div>
       </aside>
 
-      <div>
-        <div class="mb-4 flex items-baseline justify-between gap-4">
-          <p class="font-mono text-[0.72rem] tracking-[0.12em] text-faint uppercase">
-            {{ filtered.length }} 篇 · {{ notes.activeTag }}
-          </p>
-          <p
-            class="hidden font-mono text-[0.7rem] text-faint sm:block"
-            title="笔记日期取自正文或文件名；同步月份是内容最后一次从 Obsidian 仓库拉取的时间"
+      <div class="min-w-0 pt-4">
+        <div class="mb-2 flex h-9 items-center gap-3 text-xs text-muted">
+          <h2 class="flex items-center gap-2 font-sans text-[13px] font-semibold tracking-normal text-ink" aria-live="polite">
+            {{ hasFilters ? '筛选结果' : '全部笔记' }}
+            <span class="rounded-[5px] bg-paper-3/65 px-1.5 font-mono text-[11px] font-normal text-ink-soft">
+              {{ filtered.length }}
+            </span>
+          </h2>
+          <button
+            v-if="hasFilters"
+            type="button"
+            class="flex cursor-pointer items-center gap-1 text-ember transition-colors hover:text-ember-deep"
+            @click="clearFilters"
           >
-            内容跨度 {{ notes.dateRange.span }} · 同步于 {{ notes.dateRange.syncedLabel }}
+            <X :size="12" />
+            清除筛选
+          </button>
+          <p
+            class="ml-auto hidden text-xs tabular-nums sm:block"
+            title="笔记日期取自正文或文件名，~ 表示推测日期。同步月份是上次拉取 Obsidian 仓库的时间。"
+          >
+            {{ notes.dateRange.span }} <span class="mx-1">·</span> 同步于 {{ notes.dateRange.syncedLabel }}
           </p>
         </div>
 
-        <!-- grid view -->
-        <div v-if="filtered.length && view === 'grid'" class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div v-if="filtered.length && view === 'grid'" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <RouterLink
-            v-for="(note, index) in filtered"
+            v-for="note in filtered"
             :key="note.path"
-            v-reveal="Math.min(index, 12) * 45"
             :to="note.path"
-            class="spotlight group relative flex min-h-[14rem] flex-col overflow-hidden rounded-2xl border border-line bg-paper p-5 transition-[border-color,box-shadow] duration-500 hover:border-ember/45 hover:shadow-[var(--shadow-md)]"
+            class="spotlight group flex min-h-48 min-w-0 flex-col rounded-sm border border-line bg-paper p-4 transition-colors hover:border-line-strong"
             @pointermove="onPointerMove"
           >
-            <span
-              class="absolute inset-x-0 top-0 h-px scale-x-0 bg-gradient-to-r from-transparent via-ember to-transparent transition-transform duration-700 group-hover:scale-x-100"
-              aria-hidden="true"
-            />
-            <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center justify-between gap-3 text-muted">
               <NoteStatusBadge :status="note.status" />
-              <span class="font-mono text-[0.7rem] text-faint">{{ relativeTime(note.date) }}</span>
+              <time class="text-xs tabular-nums" :datetime="note.date">{{ dateLabel(note) }}</time>
             </div>
             <h2
-              class="mt-4 font-serif text-[1.24rem] leading-snug tracking-[-0.02em] transition-colors group-hover:text-ember"
+              v-tooltip="note.title"
+              class="mt-4 line-clamp-2 font-sans text-base leading-snug font-semibold tracking-tight wrap-anywhere transition-colors group-hover:text-ember"
             >
               {{ note.title }}
             </h2>
-            <p class="mt-2 line-clamp-2 text-[0.8rem] leading-relaxed text-muted">
+            <p class="mt-1.5 line-clamp-2 text-[13px] leading-relaxed wrap-anywhere text-muted">
               {{ note.description }}
             </p>
-            <div class="mt-auto flex items-center justify-between pt-4 font-mono text-[0.7rem] text-faint">
+            <div class="mt-auto flex items-center justify-between gap-3 pt-5 text-xs text-muted">
               <span class="truncate">{{ note.segments.slice(-2).join(' / ') || '笔记库' }}</span>
               <span class="flex shrink-0 items-center gap-2">
-                {{ note.readingTime }} MIN
-                <ArrowUpRight :size="12" class="text-ember" />
+                {{ note.readingTime }} 分钟
+                <ArrowUpRight :size="13" class="transition-colors group-hover:text-ember" />
               </span>
             </div>
           </RouterLink>
         </div>
 
-        <!-- list view -->
         <div v-else-if="filtered.length" class="divide-y divide-line border-y border-line">
           <RouterLink
-            v-for="(note, index) in filtered"
+            v-for="note in filtered"
             :key="note.path"
-            v-reveal="Math.min(index, 14) * 35"
             :to="note.path"
-            class="group grid grid-cols-[3.2rem_1fr_auto] items-start gap-4 py-5 transition-colors sm:grid-cols-[4.5rem_1fr_auto] sm:gap-6"
+            class="group grid grid-cols-1 items-center gap-2 py-3.5 transition-colors hover:bg-paper/80 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-5 sm:px-2.5"
           >
-            <div class="pt-1 text-center">
-              <p class="font-serif text-lg leading-none text-ember">
-                {{ note.date.slice(8, 10) }}
-              </p>
-              <p class="mt-1 font-mono text-[0.72rem] text-faint">{{ note.date.slice(0, 7) }}</p>
-            </div>
             <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-3">
-                <NoteStatusBadge :status="note.status" />
-                <span class="font-mono text-[0.7rem] text-faint">
+              <div class="flex items-center gap-2.5">
+                <h2
+                  v-tooltip="note.title"
+                  class="truncate font-sans text-[15px] leading-6 font-semibold tracking-tight transition-colors group-hover:text-ember"
+                >
+                  {{ note.title }}
+                </h2>
+                <span
+                  v-if="note.tags.length"
+                  class="max-w-[40%] shrink-0 truncate rounded-[5px] border border-line bg-paper/60 px-1.5 text-[11px] leading-[18px] text-muted"
+                >
                   {{ note.tags.slice(0, 3).join(' / ') }}
                 </span>
               </div>
-              <h2
-                class="mt-2 font-serif text-[1.15rem] leading-snug tracking-[-0.02em] transition-colors group-hover:text-ember"
-              >
-                {{ note.title }}
-              </h2>
-              <p class="mt-1.5 line-clamp-2 text-[0.8rem] leading-relaxed text-muted">
-                {{ note.description }}
-              </p>
+              <p class="mt-1 truncate text-[13px] leading-5 text-muted">{{ note.description }}</p>
             </div>
-            <div class="shrink-0 pt-1 text-right font-mono text-[0.7rem] text-faint">
-              <p>{{ note.readingTime }} MIN</p>
-              <p class="mt-1 flex items-center justify-end gap-1.5">
-                {{ note.degree }} 关联
-                <ArrowUpRight
-                  :size="12"
-                  class="text-ember transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                />
-              </p>
+            <div class="flex items-center gap-3 text-xs text-muted tabular-nums sm:gap-4 xl:gap-5">
+              <NoteStatusBadge :status="note.status" class="sm:w-[4.375rem]" />
+              <span class="hidden w-10 items-center gap-1.5 md:flex" :title="`${note.degree} 条关联`">
+                <Link2 :size="14" /> {{ note.degree }}
+              </span>
+              <span class="inline-flex items-center gap-1.5 sm:w-[4.75rem]">
+                <Clock3 :size="13" /> {{ note.readingTime }} 分钟
+              </span>
+              <time class="ml-auto text-right sm:w-[4.75rem]" :datetime="note.date">{{ dateLabel(note) }}</time>
+              <ArrowUpRight
+                :size="14"
+                class="hidden text-faint transition-colors group-hover:text-ember lg:block"
+              />
             </div>
           </RouterLink>
         </div>
 
-        <!-- empty -->
-        <div v-else class="rounded-2xl border border-dashed border-line-strong/70 px-6 py-20 text-center">
-          <p class="font-serif text-xl">🦊 狐狸翻遍了花园，没有找到匹配的笔记。</p>
-          <p class="mt-2 text-[0.84rem] text-muted">
-            {{ notes.stats.total === 0 ? '笔记库还是空的，先运行一次同步吧。' : '试着换个关键词，或清除筛选条件。' }}
+        <div v-else class="border-t border-line px-4 py-16 text-center">
+          <SearchX :size="24" class="mx-auto mb-3 text-muted" />
+          <p class="text-base font-medium">
+            {{ notes.stats.total === 0 ? '还没有公开笔记' : '没有找到匹配的笔记' }}
           </p>
+          <p v-if="hasFilters" class="mt-1 text-sm text-muted">试试其他关键词，或清除筛选条件。</p>
           <button
             v-if="hasFilters"
             type="button"
-            class="mt-5 rounded-full border border-line px-4 py-2 text-[0.78rem] transition-colors hover:border-ember/50 hover:text-ember"
+            class="mt-5 cursor-pointer rounded-[7px] border border-line bg-paper px-4 py-2 text-[13px] transition-colors hover:border-line-strong hover:text-ember"
             @click="clearFilters"
           >
             清除筛选
@@ -361,10 +356,7 @@ const clearFilters = () => {
 </template>
 
 <style scoped>
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
 }
 </style>

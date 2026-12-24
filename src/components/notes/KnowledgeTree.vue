@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
-import { ChevronRight, FolderOpen, FolderClosed } from 'lucide-vue-next'
+import { ChevronRight, FileText, Folder, FolderOpen } from 'lucide-vue-next'
 import { useRoute } from 'vue-router'
 import { useNotesStore, type TreeNode } from '@/stores/notes'
 import { cn } from '@/lib/utils'
@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
     v-if="node"
     :class="
       cn(
-        'grid gap-0.5',
+        'grid grid-cols-1 gap-0.5',
         depth > 0 &&
           (depth <= MAX_INDENT_DEPTH ? 'ml-[1.15rem] border-l border-line' : TIGHT_INDENT),
       )
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
       <template v-if="child.type === 'folder'">
         <button
           type="button"
-          class="group flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors duration-300 hover:bg-paper-2"
+          class="group flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-left transition-colors hover:bg-paper-2"
           :aria-expanded="isOpen(child.key)"
           @click="notes.toggleFolder(child.key)"
         >
@@ -178,11 +178,11 @@ onBeforeUnmount(() => {
             class="shrink-0 text-faint transition-transform duration-300"
             :class="isOpen(child.key) && 'rotate-90'"
           />
-          <FolderOpen v-if="isOpen(child.key)" :size="13" class="shrink-0 text-ember/80" />
-          <FolderClosed v-else :size="13" class="shrink-0 text-faint" />
+          <FolderOpen v-if="isOpen(child.key)" :size="15" class="shrink-0 text-ember" />
+          <Folder v-else :size="15" class="shrink-0 text-muted" />
           <span
             v-tooltip="child.label"
-            class="min-w-0 flex-1 truncate text-[0.8rem] text-ink-soft group-hover:text-ink"
+            class="min-w-0 flex-1 truncate text-[13px] text-ink-soft group-hover:text-ink"
           >
             {{ child.label }}
           </span>
@@ -210,18 +210,15 @@ onBeforeUnmount(() => {
         :data-active="isActive(child.key) ? 'true' : undefined"
         :class="
           cn(
-            'group flex items-center gap-2 rounded-lg px-2 py-1.5 text-[0.8rem] transition-colors duration-300',
+            'group flex items-center gap-2 rounded-xs px-2 py-1.5 text-[13px] transition-colors',
+            depth === 0 && 'pl-7',
             isActive(child.key)
               ? 'bg-ember/12 text-ember'
               : 'text-muted hover:bg-paper-2 hover:text-ink',
           )
         "
       >
-        <span
-          class="size-1 shrink-0 rounded-full transition-colors"
-          :class="isActive(child.key) ? 'bg-ember' : 'bg-line-strong group-hover:bg-ember/60'"
-          aria-hidden="true"
-        />
+        <FileText :size="14" class="shrink-0" />
         <span v-tooltip="child.label" class="min-w-0 flex-1 truncate">{{ child.label }}</span>
       </RouterLink>
     </li>
@@ -232,13 +229,13 @@ onBeforeUnmount(() => {
     reveal can find the active row with one lookup, and the nested instances
     (which have a `node`) keep the `v-if` branch with no ref at all.
   -->
-  <ul v-else ref="treeRoot" class="grid gap-0.5" role="tree" aria-label="笔记目录">
+  <ul v-else ref="treeRoot" class="grid grid-cols-1 gap-0.5" role="tree" aria-label="笔记目录">
     <li>
       <div
-        class="mb-2 flex items-center justify-between gap-2 border-b border-line px-2 pb-2"
+        class="mb-2 flex h-9 items-center justify-between gap-2 px-2"
       >
-        <span class="eyebrow">Knowledge paths</span>
-        <span class="font-mono text-[0.7rem] text-faint">{{ notes.stats.total }} 篇</span>
+        <span class="text-[13px] font-semibold">笔记目录</span>
+        <span class="text-xs text-muted">{{ notes.stats.folders }} 条路径</span>
       </div>
     </li>
     <KnowledgeTree :node="notes.tree" :depth="0" />

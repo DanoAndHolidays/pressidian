@@ -7,7 +7,7 @@ import CommandPalette from '@/components/shell/CommandPalette.vue'
 <template>
   <AppHeader />
 
-  <main class="relative min-h-screen pt-[76px]">
+  <main class="relative min-h-screen pt-[var(--header-height)]">
     <RouterView v-slot="{ Component, route }">
       <Transition name="page" mode="out-in">
         <component :is="Component" :key="route.path" />
