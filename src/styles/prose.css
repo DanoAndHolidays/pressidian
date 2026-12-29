@@ -215,11 +215,24 @@
 .prose-pressidian code {
   font-family: var(--font-mono);
   font-size: 0.86em;
-  background: color-mix(in oklab, var(--ember) 9%, var(--paper-3));
-  color: var(--ember-deep);
-  padding: 0.16em 0.42em;
-  border-radius: 5px;
   white-space: break-spaces;
+}
+
+/* Keep the marker stroke visible when a note highlights inline code. */
+.prose-pressidian code:not(pre code, mark code) {
+  background-color: #e3ecf5;
+  color: #244b70;
+  box-shadow: inset 0 0 0 1px rgb(54 98 142 / 20%);
+  padding: 0.16em 0.42em;
+  border-radius: 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dark .prose-pressidian code:not(pre code, mark code) {
+  background-color: #28384a;
+  color: #c4e2ff;
+  box-shadow: inset 0 0 0 1px rgb(145 194 241 / 24%);
 }
 
 .prose-pressidian .pressidian-code,
@@ -399,16 +412,16 @@
 /* ---------- misc ---------- */
 
 .prose-pressidian mark {
-  background-color: #ffe36b;
+  --marker: #ffdf57;
+  background: linear-gradient(transparent 40%, var(--marker) 40%);
   color: #261d08;
-  padding: 0.05em 0.14em;
-  border-radius: 0.2em;
+  padding-inline: 0.08em;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
 
 .dark .prose-pressidian mark {
-  background-color: #765410;
+  --marker: #805b0b;
   color: #fff9df;
 }
 
