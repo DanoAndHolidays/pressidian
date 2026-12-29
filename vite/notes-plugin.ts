@@ -5,7 +5,7 @@ import type { Connect, Plugin, ResolvedConfig } from 'vite'
 
 import type { NoteDocument, NoteMeta, NoteStatus } from '../src/lib/notes/types'
 import { publishDocuments } from './documents'
-import { renderNote } from './markdown'
+import { createMarkdown, renderNote } from './markdown'
 import {
   assetPublicName,
   escapeStrayMarkup,
@@ -230,6 +230,16 @@ function inferDate(
   return { date: fallbackDate, source: 'inferred' }
 }
 
+const { md: summaryMarkdown } = createMarkdown()
+
+/** Plain-text summaries must keep literal equality operators and code examples. */
+function plainHighlights(text: string): string {
+  if (!text.includes('==')) return text
+  const [inline] = summaryMarkdown.parseInline(text, {})
+  if (!inline.children) return text
+  return inline.children.map((token) => (token.type.endsWith('break') ? ' ' : token.content)).join('')
+}
+
 function buildDescription(body: string, fallback: string): string {
   const stripped = body
     .replace(/```[\s\S]*?```/g, '')
@@ -240,7 +250,7 @@ function buildDescription(body: string, fallback: string): string {
     .replace(/^\s*-{3,}\s*$/gm, '')
 
   for (const block of stripped.split(/\r?\n{2,}/)) {
-    const text = block
+    const prose = block
       .replace(/^#{1,6}\s+.*$/gm, '')
       .replace(/^\s*>\s?/gm, '')
       .replace(/^\s*[-*+]\s+/gm, '')
@@ -249,6 +259,7 @@ function buildDescription(body: string, fallback: string): string {
       .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
       .replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '$1')
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    const text = plainHighlights(prose)
       .replace(/[*_`~]/g, '')
       .replace(/\s+/g, ' ')
       .trim()

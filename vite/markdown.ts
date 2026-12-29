@@ -2,6 +2,7 @@ import MarkdownIt from 'markdown-it'
 import anchor from 'markdown-it-anchor'
 import taskLists from 'markdown-it-task-lists'
 import { codeToHtml, type BundledLanguage } from 'shiki'
+import { obsidianHighlight } from './obsidian-highlight'
 import { normalizeVaultPath } from './vault'
 
 export interface RenderHeading {
@@ -89,7 +90,10 @@ export function createMarkdown() {
     slugify: slugify,
   })
 
-  md.use(taskLists, { enabled: true, label: true, labelAfter: true })
+  md.use(obsidianHighlight)
+  // labelAfter replaces the last inline token with raw Markdown, dropping
+  // closing tags such as </mark> and </strong> at the end of a task.
+  md.use(taskLists, { enabled: true, label: true })
 
   // Fenced code: stash the raw source and emit a token we swap later.
   md.renderer.rules.fence = (tokens, idx) => {
