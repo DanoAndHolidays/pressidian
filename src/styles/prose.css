@@ -88,8 +88,7 @@
 }
 
 .prose-pressidian strong {
-  color: var(--ink);
-  font-weight: 650;
+  font-weight: 700;
 }
 
 .prose-pressidian em {
@@ -400,10 +399,17 @@
 /* ---------- misc ---------- */
 
 .prose-pressidian mark {
-  background: color-mix(in oklab, var(--amber) 32%, transparent);
-  color: inherit;
-  padding: 0.05em 0.28em;
-  border-radius: 4px;
+  background-color: #ffe36b;
+  color: #261d08;
+  padding: 0.05em 0.14em;
+  border-radius: 0.2em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.dark .prose-pressidian mark {
+  background-color: #765410;
+  color: #fff9df;
 }
 
 .prose-pressidian kbd {
